@@ -11,6 +11,8 @@ var de = map[string]string{
   sudo hearthguard-agent emergency-off lift all restrictions, even if the agent hangs
   sudo hearthguard-agent emergency-on  switch Hearthguard on again
   sudo hearthguard-agent uninstall     remove Hearthguard from this PC
+  hearthguard-agent time               for the child: time left today
+  hearthguard-agent ask [MINUTES]      for the child: ask for more time (15 minutes)
   hearthguard-agent run [-dry-run]     service (started by systemd)
   hearthguard-agent ssh                pass on a command from the main app
                                        (called over SSH, not by hand)
@@ -22,6 +24,8 @@ var de = map[string]string{
   sudo hearthguard-agent not-aus       alle Sperren aufheben, auch wenn der Agent hängt
   sudo hearthguard-agent not-aus-ende  Hearthguard wieder einschalten
   sudo hearthguard-agent entfernen     Hearthguard von diesem PC entfernen
+  hearthguard-agent zeit               fürs Kind: Restzeit für heute
+  hearthguard-agent bitten [MINUTEN]   fürs Kind: um mehr Zeit bitten (15 Minuten)
   hearthguard-agent run [-dry-run]     Dienst (startet systemd)
   hearthguard-agent ssh                Befehl der Haupt-App weiterreichen
                                        (wird per SSH aufgerufen, nicht von Hand)
@@ -54,6 +58,7 @@ var de = map[string]string{
   hearthguard rules CHILD MINUTES [FROM UNTIL]   limit and time window (HH:MM)
   hearthguard add-device ADDRESS CHILD    add a managed PC that is already set up
   hearthguard time CHILD +30|-15          give/take time for today
+  hearthguard answer DEVICE yes|no        answer when the child asks for more time
   hearthguard lock CHILD                  lock for today (logs out immediately)
   hearthguard unlock CHILD
   hearthguard shutdown DEVICE [MINUTES]   shut down (now or in X min)
@@ -79,6 +84,7 @@ CHILD/DEVICE: name, ID or (for devices) address.
   hearthguard regeln KIND MINUTEN [VON BIS]   Limit und Zeitfenster (HH:MM)
   hearthguard geraet-neu ADRESSE KIND     eingerichteten Ziel-PC hinzufügen
   hearthguard zeit KIND +30|-15           Zeit für heute geben/nehmen
+  hearthguard antwort GERÄT ja|nein       antworten, wenn das Kind um mehr Zeit bittet
   hearthguard sperren KIND                für heute sperren (meldet sofort ab)
   hearthguard freigeben KIND
   hearthguard aus GERÄT [MINUTEN]         ausschalten (sofort oder in X Min)
@@ -418,4 +424,29 @@ KIND/GERÄT: Name, ID oder (bei Geräten) Adresse.
 	"The PC will restart in 5 minutes.":                  "In 5 Minuten startet der PC neu.",
 	"Restarts at ":                                       "Startet neu um ",
 	"agent %s cannot restart the PC yet – run \"Set up PC\" again (it updates the agent)": "Agent %s kann den PC noch nicht neu starten – bitte „PC einrichten“ erneut ausführen (aktualisiert den Agenten)",
+
+	// Time left and asking for more
+	"you can ask for 5 to 120 minutes":                                      "du kannst um 5 bis 120 Minuten bitten",
+	"you have already asked – wait for the answer, and at least 10 minutes": "du hast schon gefragt – warte die Antwort ab, mindestens aber 10 Minuten",
+	"Hearthguard does not manage this account.":                             "Hearthguard verwaltet dieses Konto nicht.",
+	"There is no time limit right now.":                                     "Gerade gilt keine Zeitgrenze.",
+	"%d min left today.":                                                    "Heute noch %d Min.",
+	"The PC is allowed from %s to %s.":                                      "Der PC ist von %s bis %s erlaubt.",
+	"You have asked for %d more minutes – no answer yet.":                   "Du hast um %d Minuten mehr gebeten – noch keine Antwort.",
+	"You got %d more minutes.":                                              "Du hast %d Minuten mehr bekommen.",
+	"Your parents said no to more time.":                                    "Deine Eltern haben zu mehr Zeit Nein gesagt.",
+	"You get more time":                                                     "Du bekommst mehr Zeit",
+	"Your parents said yes.":                                                "Deine Eltern haben Ja gesagt.",
+	"Not this time":                                                         "Diesmal nicht",
+	"My screen time":                                                        "Meine Bildschirmzeit",
+	"show the answer as a notification":                                     "die Antwort als Hinweis anzeigen",
+	"there is no open question (any more)":                                  "es gibt keine offene Frage (mehr)",
+	"Asks for %d more minutes":                                              "Bittet um %d Minuten mehr",
+	"More time?":                                                            "Mehr Zeit?",
+	"%s asks for %d more minutes.":                                          "%s bittet um %d Minuten mehr.",
+	"answer yes or no":                                                      "mit ja oder nein antworten",
+	"Yes":                                                                   "Ja",
+	"No":                                                                    "Nein",
+	"Answer":                                                                "Antworten",
+	"Give the time asked for, for today":                                    "Die gewünschte Zeit für heute geben",
 }

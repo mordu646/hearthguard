@@ -27,6 +27,7 @@ var usage = i18n.T(`Hearthguard – main program
   hearthguard rules CHILD MINUTES [FROM UNTIL]   limit and time window (HH:MM)
   hearthguard add-device ADDRESS CHILD    add a managed PC that is already set up
   hearthguard time CHILD +30|-15          give/take time for today
+  hearthguard answer DEVICE yes|no        answer when the child asks for more time
   hearthguard lock CHILD                  lock for today (logs out immediately)
   hearthguard unlock CHILD
   hearthguard shutdown DEVICE [MINUTES]   shut down (now or in X min)
@@ -55,7 +56,7 @@ func main() {
 
 // German names of the commands (both work, whatever the language).
 var german = map[string]string{
-	"kind-neu": "add-child", "kind-weg": "remove-child", "regeln": "rules", "zeit": "time",
+	"kind-neu": "add-child", "kind-weg": "remove-child", "regeln": "rules", "zeit": "time", "antwort": "answer",
 	"geraet-neu": "add-device", "geraet-weg": "remove-device", "sperren": "lock", "freigeben": "unlock",
 	"aus": "shutdown", "neustart": "restart", "aus-abbrechen": "cancel-shutdown", "konsole": "console", "einrichten": "setup-command",
 	"deinstallieren": "uninstall", "alle-deinstallieren": "uninstall-all", "sprache": "language", "buero-neu": "add-office", "not-aus": "emergency-off", "not-aus-ende": "emergency-on",
@@ -210,6 +211,20 @@ func run(cmdline []string) error {
 			}
 			return h.AddTime(ctx, id, m)
 		})
+	case "answer":
+		return withDevice(func(id string) error {
+			ans, err := a.at(2)
+			if err != nil {
+				return err
+			}
+			switch ans {
+			case "yes", "ja":
+				return h.AnswerAsk(ctx, id, true)
+			case "no", "nein":
+				return h.AnswerAsk(ctx, id, false)
+			}
+			return errors.New(i18n.T("answer yes or no"))
+		})
 	case "lock":
 		return withChild(func(id string) error { return h.Block(ctx, id) })
 	case "unlock":
@@ -289,6 +304,9 @@ func printStatus(h *parent.Household) {
 				line += " · " + ds.Shutdown
 			}
 			fmt.Println(line)
+			if ds.Ask != "" {
+				fmt.Println("    ❓ " + ds.Ask + " – hearthguard answer " + d.Host + " yes|no")
+			}
 			if ds.Info != "" {
 				fmt.Println("    " + ds.Info)
 			}

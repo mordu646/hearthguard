@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Ask for 15 more minutes
+Name[de]=Um 15 Minuten mehr bitten
+Comment=Your parents see the question and answer it
+Comment[de]=Deine Eltern sehen die Frage und antworten
+Exec=/usr/local/bin/hearthguard-agent ask -notify 15
+Icon=preferences-system-time
+Categories=Utility;

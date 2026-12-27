@@ -91,6 +91,31 @@ func TestDeviceAndNotices(t *testing.T) {
 	}
 }
 
+func TestAsk(t *testing.T) {
+	views := func(ask *protocol.Ask, err string) []parent.ChildView {
+		return []parent.ChildView{child(600, func(v *parent.ChildView) {
+			v.Name = "Mia"
+			v.Devices = []parent.DeviceView{{Device: parent.Device{ID: "d"}, Err: err, Status: &protocol.Status{Ask: ask}}}
+		})}
+	}
+	now := time.Now()
+	none, asks := views(nil, ""), views(&protocol.Ask{At: now, Minutes: 15}, "")
+	if s := Device(asks[0].Devices[0], time.Local); s.Ask != "Asks for 15 more minutes" {
+		t.Errorf("%+v", s)
+	}
+	if s := Device(views(&protocol.Ask{At: now, Minutes: 15}, "timeout")[0].Devices[0], time.Local); s.Ask != "" {
+		t.Errorf("not reachable, but can be answered: %+v", s)
+	}
+	for _, prev := range [][]parent.ChildView{nil, none} {
+		if n := Notices(prev, asks); len(n) != 1 || n[0].Text != "Mia asks for 15 more minutes." {
+			t.Errorf("%+v", n)
+		}
+	}
+	if n := Notices(asks, asks); len(n) != 0 {
+		t.Errorf("notice repeated: %+v", n)
+	}
+}
+
 func TestLoads(t *testing.T) {
 	if Loads(nil) != nil {
 		t.Fatal("without a measurement")

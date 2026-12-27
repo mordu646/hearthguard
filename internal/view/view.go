@@ -94,6 +94,7 @@ type DeviceState struct {
 	Online   bool
 	Warning  string // e.g. the managed account is an administrator
 	Shutdown string // "Shuts down at 20:15", "Restarts at 20:15" or ""
+	Ask      string // "Asks for 15 more minutes" or ""
 	Info     string // "Bazzite 45 · 120 of 476 GB free · …" or ""
 }
 
@@ -118,6 +119,9 @@ func Device(d parent.DeviceView, loc *time.Location) DeviceState {
 	if d.Status != nil {
 		s.Info = info(d.Status.Info)
 	}
+	if ask := openAsk(d); ask != nil {
+		s.Ask = fmt.Sprintf(i18n.T("Asks for %d more minutes"), ask.Minutes)
+	}
 	if d.Status != nil && d.Status.EmergencyOff {
 		s.Warning = i18n.T("EMERGENCY OFF is active – no rules apply on this PC.")
 	} else if strings.HasPrefix(d.Version, "0.5.") || strings.HasPrefix(d.Version, "0.6.") {
@@ -138,6 +142,14 @@ func Device(d parent.DeviceView, loc *time.Location) DeviceState {
 		s.Shutdown += d.ShutdownAt.In(loc).Format("15:04")
 	}
 	return s
+}
+
+// openAsk: the child's unanswered question, if the device is reachable.
+func openAsk(d parent.DeviceView) *protocol.Ask {
+	if d.Status == nil || d.Err != "" {
+		return nil
+	}
+	return d.Status.Ask
 }
 
 // info: overview of the PC in one line.
@@ -210,7 +222,7 @@ func Merge(n []Notice) (Notice, bool) {
 }
 
 // Notices compares two states and reports what is new: time used up, device no longer
-// reachable (it was reachable before).
+// reachable (it was reachable before), the child asks for more time.
 func Notices(prev, cur []parent.ChildView) []Notice {
 	before := map[string]parent.ChildView{}
 	devBefore := map[string]parent.DeviceView{}
@@ -227,6 +239,11 @@ func Notices(prev, cur []parent.ChildView) []Notice {
 			out = append(out, Notice{i18n.T("Time is up"), c.Name + i18n.T(" has used up today's screen time.")})
 		}
 		for _, d := range c.Devices {
+			if ask := openAsk(d); ask != nil {
+				if p := devBefore[d.ID].Status; p == nil || p.Ask == nil || !p.Ask.At.Equal(ask.At) {
+					out = append(out, Notice{i18n.T("More time?"), fmt.Sprintf(i18n.T("%s asks for %d more minutes."), c.Name, ask.Minutes)})
+				}
+			}
 			if p, ok := devBefore[d.ID]; ok && p.Err == "" && p.Status != nil && d.Err != "" {
 				out = append(out, Notice{i18n.T("Device not reachable"), d.Name + " (" + c.Name + i18n.T(") is not responding. ") +
 					i18n.T("The rules still apply there; is it switched off or disconnected?")})

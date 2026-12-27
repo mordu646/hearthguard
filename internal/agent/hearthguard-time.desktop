@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=My screen time
+Name[de]=Meine Bildschirmzeit
+Comment=Show how much time is left today
+Comment[de]=Zeigen, wie viel Zeit heute noch übrig ist
+Exec=/usr/local/bin/hearthguard-agent time -notify
+Icon=preferences-system-time
+Categories=Utility;

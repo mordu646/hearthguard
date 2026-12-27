@@ -45,6 +45,21 @@ type Request struct {
 	// EmergencyOff: true = lift all restrictions until further notice, false = restore
 	// them, nil = leave it as it is (only with DeviceID).
 	EmergencyOff *bool `json:"emergency_off,omitempty"`
+	// AnswerAsk: answer to Status.Ask (only with DeviceID). Extra time is sent as a bonus
+	// in Desired.
+	AnswerAsk *AskAnswer `json:"answer_ask,omitempty"`
+}
+
+// Ask: the child asks for more time.
+type Ask struct {
+	At      time.Time `json:"at"` // also identifies the question
+	Minutes int       `json:"minutes"`
+	Answer  string    `json:"answer,omitempty"` // "yes", "no", empty = open
+}
+
+type AskAnswer struct {
+	At      time.Time `json:"at"`
+	Granted bool      `json:"granted"`
 }
 
 type Desired struct {
@@ -97,6 +112,8 @@ type Status struct {
 	Addrs []string `json:"addrs,omitempty"`
 	// Load: current load of the PC (nil = unknown).
 	Load *Load `json:"load,omitempty"`
+	// Ask: the child asks for more time and waits for an answer.
+	Ask *Ask `json:"ask,omitempty"`
 	// EmergencyOff: nothing is restricted right now.
 	EmergencyOff bool     `json:"emergency_off,omitempty"`
 	Info         *SysInfo `json:"info,omitempty"`

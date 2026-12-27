@@ -569,6 +569,48 @@ func (h *Household) EmergencyOffAll(ctx context.Context, on bool) error {
 	return errors.Join(errs...)
 }
 
+// AnswerAsk answers the child's question for more time on this device. Yes gives the time
+// it asked for, for today.
+func (h *Household) AnswerAsk(ctx context.Context, deviceID string, granted bool) error {
+	var host, childID string
+	err := h.change(func() error {
+		d := h.device(deviceID)
+		if d == nil {
+			return ErrNotFound
+		}
+		host, childID = d.Host, d.ChildID
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	// Ask again first: if the question has been answered elsewhere, the time must not be
+	// given twice.
+	st, err := h.call(ctx, host, protocol.Request{DeviceID: deviceID})
+	if err != nil {
+		return err
+	}
+	ask := st.Ask
+	if ask != nil {
+		st, err = h.call(ctx, host, protocol.Request{DeviceID: deviceID, AnswerAsk: &protocol.AskAnswer{At: ask.At, Granted: granted}})
+		if err != nil {
+			return err
+		}
+	}
+	h.mu.Lock()
+	l := h.live[deviceID]
+	l.status, l.err = &st, ""
+	h.live[deviceID] = l
+	h.mu.Unlock()
+	if ask == nil {
+		return errors.New(i18n.T("there is no open question (any more)"))
+	}
+	if granted {
+		return h.AddTime(ctx, childID, ask.Minutes)
+	}
+	return nil
+}
+
 // ShutdownGroup schedules a shutdown for all PCs of a group.
 func (h *Household) ShutdownGroup(ctx context.Context, childID string, minutes int) error {
 	at := h.Now().Add(time.Duration(minutes) * time.Minute).Truncate(time.Second)

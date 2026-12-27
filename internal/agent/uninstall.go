@@ -51,7 +51,9 @@ func Uninstall(root string, run func(string, ...string) error, out io.Writer) er
 		return errors.Join(append(errs, errors.New(i18n.T("aborted – please try again")))...)
 	}
 	try(os.Remove(path(polkitRule)))
-	try(os.Remove(path(offEntryPath)))
+	for _, p := range []string{offEntryPath, timeEntryPath, askEntryPath} {
+		try(os.Remove(path(p)))
+	}
 	if cfg.GrubPassword {
 		try(removeGrubPassword(root))
 	} else if b, _ := os.ReadFile(path(grubUserCfg)); strings.Contains(string(b), "GRUB2_PASSWORD=") {
@@ -83,6 +85,7 @@ func Uninstall(root string, run func(string, ...string) error, out io.Writer) er
 	} else {
 		try(err)
 	}
+	try(removeSession(path))
 	try(os.RemoveAll(path(stateDir)))
 	try(os.Remove(path(ConfigPath)))
 	os.Remove(path(filepath.Dir(ConfigPath))) // only if empty

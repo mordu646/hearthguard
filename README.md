@@ -29,7 +29,7 @@
 
 | Feature | What you get |
 |---|---|
-| ⏱️ **Screen time** | Daily limit, allowed hours, "+30 min", "Lock now", play time per game |
+| ⏱️ **Screen time** | Daily limit, allowed hours, "+30 min", "Lock now", play time per game; the child sees the time left and can ask for more |
 | 🏢 **Office mode** | Groups of PCs without time limits; usage times are not recorded at all |
 | 🖥️ **Overview** | Linux version, storage, uptime, restart needed, CPU, graphics card, memory |
 | 🔒 **Lockdown** | Installing software and system settings only with an admin password |
@@ -168,6 +168,7 @@ This sets up:
 | Service | `/etc/systemd/system/hearthguard-agent.service`, started |
 | Account and device ID | `/etc/hearthguard/agent.json` |
 | Main PC key, for Hearthguard commands **only** | `/root/.ssh/authorized_keys`: `command="/usr/local/bin/hearthguard-agent ssh",restrict …` |
+| Start menu of the child: time left, ask for more | `/usr/local/share/applications/hearthguard-time.desktop`, `hearthguard-ask.desktop` |
 | root only with a forced command | `/etc/ssh/sshd_config.d/00-hearthguard.conf` |
 | SSH service on, firewall open | `systemctl enable --now sshd`, `firewall-cmd --add-service=ssh` |
 
@@ -193,6 +194,7 @@ hearthguard add-office Accounting        # office group without time rules
 hearthguard add-device child-pc Mia      # assign a PC that is set up (name or IP)
 hearthguard status                       # sync and show everything
 hearthguard time Mia +30 | lock Mia | unlock Mia
+hearthguard answer child-pc yes|no       # when the child asks for more time
 hearthguard shutdown child-pc 15 | restart child-pc 15 | cancel-shutdown child-pc
 ```
 
@@ -209,6 +211,7 @@ main PC (to override: `HEARTHGUARD_TZ=Europe/Berlin`); the managed PCs adopt it.
 | 5 / 1 minute before the end | desktop notification |
 | time used up, bedtime or "lock" | the account is locked (expiry date, also works against auto-login) and logged out – immediately with "lock" |
 | "time +30" or "unlock" | the account is unlocked immediately |
+| the child asks for more time (start menu, or `hearthguard-agent ask 15`) | the question appears in the app with Yes/No; "Yes" gives the time for today. One open question at a time, at most every 10 minutes |
 | "shutdown", "restart" | notifications 5/1 minute before, then `systemctl poweroff` or `systemctl reboot` |
 | main PC off | keeps working with the last rules (limit, bedtime, scheduled shutdown) |
 | state file damaged | locks as a precaution until new rules arrive |

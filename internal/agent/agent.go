@@ -25,7 +25,7 @@ import (
 )
 
 // Version of the agent (reported to the main app).
-const Version = "0.10.0"
+const Version = "0.11.0"
 
 const (
 	saveEvery = time.Minute // write pure counter changes at most this often
@@ -79,6 +79,8 @@ type State struct {
 	Removing bool  `json:"removing,omitempty"`
 	WasOff   bool  `json:"was_off,omitempty"` // emergency off at the last check
 	LastSeq  int64 `json:"last_seq"`          // number of the last command applied
+	// Ask: the child's last question for more time (see session.go)
+	Ask *protocol.Ask `json:"ask,omitempty"`
 }
 
 // Agent is the main loop. Tick (timer) and Handle (commands from the main app) may
@@ -329,6 +331,9 @@ func (a *Agent) Handle(req protocol.Request) protocol.Status {
 		}
 		a.noticeOff()
 	}
+	if req.AnswerAsk != nil && req.DeviceID != "" {
+		a.answerAsk(req.AnswerAsk)
+	}
 	switch d := req.Desired; {
 	case a.st.Removing && !uninstall:
 		// is being removed right now
@@ -403,7 +408,7 @@ func (a *Agent) status(now time.Time) protocol.Status {
 		PeerSince: a.peerSince, PeerSeen: a.peerSeen(), Addrs: localAddrs(),
 		Totals: maps.Clone(a.st.Totals), GamesToday: maps.Clone(a.st.Games[protocol.Day(a.clock(now))]),
 		ShutdownAt: a.st.ShutdownAt, ShutdownDone: a.st.ShutdownDone,
-		EmergencyOff: a.off(), Info: sysInfo("", up),
+		EmergencyOff: a.off(), Info: sysInfo("", up), Ask: a.openAsk(now),
 	}
 }
 

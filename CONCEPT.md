@@ -65,7 +65,7 @@ Parent PC: Hearthguard app (Qt)              Child PC 1..n
 |---|---|
 | **Parent app** | Qt desktop app with a system tray icon **[fixed]**; next to it the command-line program `hearthguard`. Both use the core `internal/parent` and the texts from `internal/view` (household in `~/.config/hearthguard/household.json`). |
 | **Agent** (root) | Store rules locally, count time, detect games, lock, shut down. **Protection also works while the parent PC is off** **[fixed]**. |
-| **Session helper** (later, runs as the child) | Display only: time left, warnings, "send a request". May not decide anything. |
+| **Session helper** (runs as the child) | Time left and "ask for more time" ✔ as start menu entries (`hearthguard-agent time`/`ask`), through their own socket `/run/hearthguard-session/agent.sock`. May not decide anything. |
 
 - **Control over SSH** with the parent PC's normal `ssh` (keys and known_hosts as in a terminal).
 - **Security (important because the agent is root):** the parent key is in `/root/.ssh/authorized_keys` with `command="… ssh",restrict` – it can **only** send Hearthguard commands, no shell. `PermitRootLogin forced-commands-only`. The agent ignores unknown JSON fields; the socket is for root only.

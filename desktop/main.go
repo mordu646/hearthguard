@@ -69,6 +69,8 @@ type card struct {
 type deviceRow struct {
 	line, warn, off   *qt.QLabel
 	info              *qt.QLabel
+	ask               *qt.QLabel
+	askBox            *qt.QWidget // question for more time with Yes/No
 	emergency         *qt.QPushButton
 	isOff             bool // emergency off is active
 	combo             *qt.QComboBox
@@ -578,6 +580,22 @@ func (a *app) newDeviceRow(k *card, d parent.DeviceView) *qt.QFrame {
 	lay.AddWidget(r.line.QWidget)
 	lay.AddWidget(r.info.QWidget)
 	lay.AddWidget(r.warn.QWidget)
+	r.ask, r.askBox = qt.NewQLabel3(""), qt.NewQWidget2()
+	r.ask.SetTextFormat(qt.PlainText)
+	r.ask.SetStyleSheet("font-weight: bold;")
+	askRow := qt.NewQHBoxLayout(r.askBox)
+	askRow.SetContentsMargins(0, 0, 0, 0)
+	answer := func(granted bool) func() {
+		return func() {
+			a.doHint(i18n.T("Answer"), "", func(ctx context.Context) error { return a.h.AnswerAsk(ctx, id, granted) }, nil)
+		}
+	}
+	askRow.AddWidget(r.ask.QWidget)
+	askRow.AddWidget(button("dialog-ok", i18n.T("Yes"), i18n.T("Give the time asked for, for today"), answer(true)).QWidget)
+	askRow.AddWidget(button("dialog-cancel", i18n.T("No"), "", answer(false)).QWidget)
+	askRow.AddStretch()
+	r.askBox.Hide()
+	lay.AddWidget(r.askBox)
 	lay.AddLayout(top.QLayout)
 
 	// expandable load panel
@@ -656,6 +674,8 @@ func (a *app) update(k *card, c parent.ChildView) {
 		r.line.SetToolTip(plain(ds.Error)) // details on hover
 		r.warn.SetText("⚠ " + ds.Warning)
 		r.warn.SetVisible(ds.Warning != "")
+		r.ask.SetText(ds.Ask)
+		r.askBox.SetVisible(ds.Ask != "")
 		r.info.SetText(ds.Info)
 		r.info.SetVisible(ds.Info != "")
 		r.isOff = d.Status != nil && d.Status.EmergencyOff

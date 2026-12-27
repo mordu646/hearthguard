@@ -24,6 +24,12 @@ var unitFile []byte
 //go:embed hearthguard-emergency-off.desktop
 var offEntry []byte
 
+//go:embed hearthguard-time.desktop
+var timeEntry []byte
+
+//go:embed hearthguard-ask.desktop
+var askEntry []byte
+
 const (
 	BinPath    = "/usr/local/bin/hearthguard-agent"
 	ConfigPath = "/etc/hearthguard/agent.json"
@@ -31,7 +37,10 @@ const (
 	// 00-: sshd uses the value read FIRST, and settings files are read sorted by name
 	// (Fedora creates e.g. 01-permitrootlogin.conf).
 	offEntryPath = "/usr/local/share/applications/hearthguard-emergency-off.desktop"
-	sshdDropIn   = "/etc/ssh/sshd_config.d/00-hearthguard.conf"
+	// for the child: time left, ask for more
+	timeEntryPath = "/usr/local/share/applications/hearthguard-time.desktop"
+	askEntryPath  = "/usr/local/share/applications/hearthguard-ask.desktop"
+	sshdDropIn    = "/etc/ssh/sshd_config.d/00-hearthguard.conf"
 	// The parent's key may run ONLY this command – no shell, no forwarding, no terminal
 	// (restrict).
 	forcedPrefix = `command="` + BinPath + ` ssh",restrict `
@@ -172,8 +181,10 @@ func Setup(o SetupOptions) error {
 	if err := fsutil.WriteFile(path(unitPath), unitFile, 0o644); err != nil {
 		return err
 	}
-	if err := fsutil.WriteFile(path(offEntryPath), offEntry, 0o644); err != nil {
-		fmt.Fprintf(out, i18n.T("Note: %v\n"), err) // only the menu entry is missing
+	for p, entry := range map[string][]byte{offEntryPath: offEntry, timeEntryPath: timeEntry, askEntryPath: askEntry} {
+		if err := fsutil.WriteFile(path(p), entry, 0o644); err != nil {
+			fmt.Fprintf(out, i18n.T("Note: %v\n"), err) // only the menu entry is missing
+		}
 	}
 	if _, err := os.Stat(path(OffPath)); err == nil {
 		fmt.Fprintln(out, i18n.T("NOTE: the emergency off is active, no rules apply. Switch on again: sudo hearthguard-agent emergency-on"))

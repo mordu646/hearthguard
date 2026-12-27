@@ -29,7 +29,7 @@
 
 | Funktion | Was sie bringt |
 |---|---|
-| ⏱️ **Bildschirmzeit** | Tageslimit, erlaubte Uhrzeiten, „+30 Min“, „Jetzt sperren“, Spielzeit je Spiel |
+| ⏱️ **Bildschirmzeit** | Tageslimit, erlaubte Uhrzeiten, „+30 Min“, „Jetzt sperren“, Spielzeit je Spiel; das Kind sieht seine Restzeit und kann um mehr bitten |
 | 🏢 **Büro-Modus** | Gruppen von PCs ohne Zeitlimits; Nutzungszeiten werden gar nicht erfasst |
 | 🖥️ **Übersicht** | Linux-Version, Speicherplatz, Laufzeit, Neustart nötig, Prozessor, Grafikkarte, Arbeitsspeicher |
 | 🔒 **Abriegeln** | Installieren und Systemeinstellungen nur mit Admin-Passwort |
@@ -169,6 +169,7 @@ Das richtet ein:
 | Dienst | `/etc/systemd/system/hearthguard-agent.service`, gestartet |
 | Konto und Geräte-ID | `/etc/hearthguard/agent.json` |
 | Haupt-Schlüssel, **nur** für Hearthguard-Befehle | `/root/.ssh/authorized_keys`: `command="/usr/local/bin/hearthguard-agent ssh",restrict …` |
+| Startmenü des Kindes: Restzeit, um mehr bitten | `/usr/local/share/applications/hearthguard-time.desktop`, `hearthguard-ask.desktop` |
 | root nur mit erzwungenem Befehl | `/etc/ssh/sshd_config.d/00-hearthguard.conf` |
 | SSH-Dienst an, Firewall offen | `systemctl enable --now sshd`, `firewall-cmd --add-service=ssh` |
 
@@ -195,6 +196,7 @@ hearthguard buero-neu Buchhaltung        # Büro-Gruppe ohne Zeitregeln
 hearthguard geraet-neu kinder-pc Mia     # eingerichteten PC zuordnen (Name oder IP)
 hearthguard status                       # alles abgleichen und anzeigen
 hearthguard zeit Mia +30 | sperren Mia | freigeben Mia
+hearthguard antwort kinder-pc ja|nein    # wenn das Kind um mehr Zeit bittet
 hearthguard aus kinder-pc 15 | neustart kinder-pc 15 | aus-abbrechen kinder-pc
 ```
 
@@ -211,6 +213,7 @@ der Zeitzone des Haupt-PCs (anders: `HEARTHGUARD_TZ=Europe/Berlin`); die Ziel-PC
 | 5 / 1 Minute vor Ende | Desktop-Hinweis |
 | Zeit aufgebraucht, Sperrzeit oder „sperren“ | Konto wird gesperrt (Ablaufdatum, wirkt auch gegen Auto-Login) und abgemeldet – bei „sperren“ sofort |
 | „zeit +30“ oder „freigeben“ | Konto wird sofort wieder entsperrt |
+| das Kind bittet um mehr Zeit (Startmenü oder `hearthguard-agent bitten 15`) | die Frage erscheint in der App mit Ja/Nein; „Ja“ gibt die Zeit für heute. Nur eine offene Frage, höchstens alle 10 Minuten |
 | „aus“, „neustart“ | Hinweise 5/1 Minute vorher, dann `systemctl poweroff` bzw. `systemctl reboot` |
 | Haupt-PC aus | arbeitet mit den letzten Regeln weiter (Limit, Sperrzeit, Ausschalt-Termin) |
 | Zustandsdatei kaputt | sperrt vorsichtshalber, bis neue Regeln kommen |

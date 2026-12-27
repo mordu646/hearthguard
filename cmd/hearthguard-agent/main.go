@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"os/user"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -29,6 +30,8 @@ var usage = i18n.T(`Hearthguard agent `) + agent.Version + i18n.T(`
   sudo hearthguard-agent emergency-off lift all restrictions, even if the agent hangs
   sudo hearthguard-agent emergency-on  switch Hearthguard on again
   sudo hearthguard-agent uninstall     remove Hearthguard from this PC
+  hearthguard-agent time               for the child: time left today
+  hearthguard-agent ask [MINUTES]      for the child: ask for more time (15 minutes)
   hearthguard-agent run [-dry-run]     service (started by systemd)
   hearthguard-agent ssh                pass on a command from the main app
                                        (called over SSH, not by hand)
@@ -82,6 +85,10 @@ func main() {
 			st.Version, yes[st.EmergencyOff], yes[st.Locked], yes[st.ChildIsAdmin])
 	case "run":
 		runAgent(os.Args[2:])
+	case "time", "zeit":
+		session(os.Args[2:], false)
+	case "ask", "bitten":
+		session(os.Args[2:], true)
 	case "ssh":
 		fs := flag.NewFlagSet("ssh", flag.ExitOnError)
 		socket := fs.String("socket", agent.SocketPath(), i18n.T("control socket of the agent"))
@@ -112,6 +119,37 @@ func emergency(on bool) {
 		agent.LinuxSystem{}.Notify(u, "Hearthguard", text)
 	}
 	fmt.Println(text)
+	if err != nil {
+		os.Exit(1)
+	}
+}
+
+// session: time left and asking for more, run by the child. Started from the menu
+// (-notify) the answer appears as a notification.
+func session(args []string, ask bool) {
+	fs := flag.NewFlagSet("time/ask", flag.ExitOnError)
+	notify := fs.Bool("notify", false, i18n.T("show the answer as a notification"))
+	fs.Parse(args)
+	var req agent.SessionRequest
+	if ask {
+		req.Ask = 15
+		if fs.NArg() > 0 {
+			m, err := strconv.Atoi(fs.Arg(0))
+			if err != nil {
+				log.Fatalf(i18n.T("%q: give the minutes as a number"), fs.Arg(0))
+			}
+			req.Ask = m
+		}
+	}
+	st, err := agent.Session(req, agent.SessionSocket)
+	text := st.Text()
+	if err != nil {
+		text = err.Error()
+	}
+	fmt.Println(text)
+	if u, e := user.Current(); *notify && e == nil {
+		agent.LinuxSystem{}.Notify(u, i18n.T("My screen time"), text)
+	}
 	if err != nil {
 		os.Exit(1)
 	}
@@ -183,6 +221,14 @@ func runAgent(args []string) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go a.Serve(ctx, ln)
+	if os.Geteuid() == 0 {
+		// only shows the time left and takes questions – protection works without it
+		if ln, err := a.ListenSession(agent.SessionSocket); err != nil {
+			log.Printf("Session socket: %v", err)
+		} else {
+			go a.ServeSession(ctx, ln)
+		}
+	}
 	if *peerPort != 0 {
 		// without syncing, protection keeps working (the main app distributes the
 		// totals)
